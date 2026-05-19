@@ -33,6 +33,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .serializers import UserProfileSerializer
+from ai_analysis.models import CandidateProfile
+from ai_analysis.services import analyse_resume
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -523,6 +525,14 @@ class UploadResumeView(APIView):
             if resume.file:
                 resume.public_id = resume.file.public_id
                 resume.save()
+                
+                # CREATE AI PROFILE
+            profile, created = CandidateProfile.objects.get_or_create(
+                resume=resume
+            )
+
+# RUN AI ANALYSIS
+            analyse_resume(profile)
 
             return Response({
                 "message": "Uploaded",

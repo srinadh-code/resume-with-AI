@@ -97,8 +97,8 @@ import fitz
 import requests
 import json
 
-import google.generativeai as genai
 
+from google import genai
 from django.conf import settings
 
 from .models import AnalysisStatus
@@ -163,15 +163,8 @@ Analyze resume text and return ONLY valid JSON.
 
 
 # GEMINI CONFIG
-genai.configure(
+client = genai.Client(
     api_key=settings.GEMINI_API_KEY
-)
-
-# model = genai.GenerativeModel(
-#     "gemini-1.5-flash"
-# )
-model = genai.GenerativeModel(
-    "gemini-1.5-pro"
 )
 
 
@@ -202,17 +195,33 @@ def analyse_resume(profile):
         profile.save()
 
         # GEMINI AI CALL
-        response = model.generate_content(
-            f"{SYSTEM_PROMPT}\n\n{raw_text[:8000]}"
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=f"{SYSTEM_PROMPT}\n\n{raw_text[:8000]}"
         )
 
-        # GET AI RESPONSE
+        # content = response.text
+
+        # print("AI RESPONSE:")
+        # print(content)
+
+        # # CONVERT JSON STRING → PYTHON DICT
+        # data = json.loads(content)
         content = response.text
 
         print("AI RESPONSE:")
         print(content)
 
-        # CONVERT JSON STRING → PYTHON DICT
+# REMOVE MARKDOWN
+        content = content.replace(
+            "```json",
+            ""
+        ).replace(
+            "```",
+            ""
+        ).strip()
+
+# CONVERT JSON STRING → PYTHON DICT
         data = json.loads(content)
 
         # SAVE AI DATA
